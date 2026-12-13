@@ -61,7 +61,9 @@ export function extractPage(html: string): ExtractedPage | null {
 
 /** Whether <html> carries the class of a page kind that has content to index. */
 function isContentPage(html: string): boolean {
-  const classes = /<html\b[^>]*\bclass="([^"]*)"/.exec(html)?.[1]?.split(/\s+/) ?? [];
+  // Any quoting a minifier may leave: class="a b", class='a b' or class=a.
+  const match = /<html\b[^>]*?\sclass=(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(html);
+  const classes = (match?.[1] ?? match?.[2] ?? match?.[3] ?? '').split(/\s+/);
   return CONTENT_SELECTORS.some(([pageClass]) => classes.includes(pageClass));
 }
 

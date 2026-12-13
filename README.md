@@ -89,6 +89,8 @@ CI: the chat gets the tools, the search runs on the real index, and the answer's
 ## Known limitations
 
 - The SDK needs React 19, so sites still on React 18 can't use the plugin yet.
+- The chat's own labels come in the languages AI Connect ships (English, French, Hebrew, Arabic, Chinese); a site in
+  another language gets English labels.
 - `title`, `intro`, `placeholder`, `launcherLabel` and `suggestions` take one text for every locale of a
   translated site. Leave them unset to get the SDK's own translated texts.
 - The chat is added through the `Root` theme component. If your site already has its own `src/theme/Root`,

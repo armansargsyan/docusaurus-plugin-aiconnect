@@ -5,5 +5,6 @@ import { builtInMessages, type Locale } from '@tensorpass/aiconnect-react';
 export function sdkLocaleOf(siteLocale: string): Locale {
   // Docusaurus locales are BCP 47 tags such as fr, fr-CA or zh-Hans: the language is the first subtag.
   const language = siteLocale.split('-')[0]?.toLowerCase() ?? '';
-  return Object.hasOwn(builtInMessages, language) ? (language as Locale) : 'en';
+  // Object.keys, not hasOwn: it runs in every browser the site supports, and ignores inherited names.
+  return Object.keys(builtInMessages).includes(language) ? (language as Locale) : 'en';
 }
