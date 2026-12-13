@@ -32,12 +32,21 @@ export async function buildIndex({ outDir, baseUrl, routesPaths }: BuildIndexInp
   return index;
 }
 
+/** A route with a literal % (a file named 100%.md) is not valid percent-encoding: read it as it is. */
+function decodedPath(route: string): string {
+  try {
+    return decodeURIComponent(route);
+  } catch {
+    return route;
+  }
+}
+
 /** Finds the file a route was written to: dir/index.html, or dir.html when the site sets trailingSlash: false. */
 async function readRouteHtml(outDir: string, baseUrl: string, url: string): Promise<string | null> {
   if (!url.startsWith(baseUrl)) {
     return null;
   }
-  const relative = decodeURIComponent(url.slice(baseUrl.length)).replace(/\/$/, '');
+  const relative = decodedPath(url.slice(baseUrl.length)).replace(/\/$/, '');
   const candidates = relative.endsWith('.html') ? [relative] : [path.join(relative, 'index.html'), `${relative}.html`];
   for (const candidate of candidates) {
     const file = path.resolve(outDir, candidate);

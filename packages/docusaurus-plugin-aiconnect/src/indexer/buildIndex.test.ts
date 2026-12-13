@@ -57,6 +57,18 @@ describe('buildIndex', () => {
     await rm(path.join(path.dirname(outDir), 'secret.html'));
   });
 
+  it('reads a route with a literal % in its path', async () => {
+    await writePage('docs/100%-done/index.html', docsPage('<p>Done'));
+    const index = await buildIndex({ outDir, baseUrl: '/', routesPaths: ['/docs/100%-done'] });
+    expect(index.pages.map((p) => p.url)).toEqual(['/docs/100%-done']);
+  });
+
+  it('keeps no chunk with empty text for a heading followed by another heading', async () => {
+    await writePage('docs/a/index.html', docsPage(heading(2, 'empty', 'Empty') + heading(2, 'next', 'Next') + '<p>x'));
+    const index = await buildIndex({ outDir, baseUrl: '/', routesPaths: ['/docs/a'] });
+    expect(index.chunks).toEqual([{ page: 0, anchor: 'next', heading: 'Next', text: 'x' }]);
+  });
+
   it('splits a long section into chunks that share its anchor and heading', async () => {
     const paragraphs = Array.from({ length: 30 }, (_, i) => `<p>${String(i).padStart(3, '0')} ${'word '.repeat(30)}`);
     await writePage('docs/long/index.html', docsPage(heading(2, 'long', 'Long') + paragraphs.join('')));
@@ -67,6 +79,17 @@ describe('buildIndex', () => {
 });
 
 describe('writeIndex', () => {
+  it('warns when the build has nothing to index, and not otherwise', async () => {
+    const { default: logger } = await import('@docusaurus/logger');
+    vi.mocked(logger.warn).mockClear();
+    await writeIndex({ outDir, baseUrl: '/', routesPaths: [] });
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    vi.mocked(logger.warn).mockClear();
+    await writePage('docs/a/index.html', docsPage('<p>Page A'));
+    await writeIndex({ outDir, baseUrl: '/', routesPaths: ['/docs/a'] });
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
   it('writes the index beside the pages', async () => {
     await writePage('docs/a/index.html', docsPage('<p>Page A'));
     await writeIndex({ outDir, baseUrl: '/', routesPaths: ['/docs/a'] });

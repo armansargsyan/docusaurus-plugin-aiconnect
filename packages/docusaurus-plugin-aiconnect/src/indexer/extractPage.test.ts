@@ -40,6 +40,26 @@ describe('extractPage on a docs page', () => {
   });
 });
 
+describe('extractPage content that loses its layout as text', () => {
+  it('writes a table as Markdown rows, so each value stays beside its column', () => {
+    const html = docsPage(
+      '<table><thead><tr><th>Option<th>Default</thead><tbody><tr><td>timeout<td>500<tr><td>a|b<td>3</tbody></table>',
+    );
+    expect(extractPage(html)?.sections[0]?.text).toBe(
+      '| Option | Default |\n| --- | --- |\n| timeout | 500 |\n| a\\|b | 3 |',
+    );
+  });
+
+  it('fences code that contains fences of its own with a longer fence', () => {
+    const html = docsPage(codeBlock(['```js', 'run();', '```']));
+    expect(extractPage(html)?.sections[0]?.text).toBe('````\n```js\nrun();\n```\n````');
+  });
+
+  it('decodes entities in the text', () => {
+    expect(extractPage(docsPage('<p>a &lt;b&gt; &amp; c'))?.sections[0]?.text).toBe('a <b> & c');
+  });
+});
+
 describe('extractPage section boundaries', () => {
   it('keeps a heading nested in a details block inside its section', () => {
     const html = docsPage(
@@ -79,6 +99,16 @@ describe('extractPage page types', () => {
     );
     expect(extractPage(html)?.title).toBe('About');
     expect(extractPage(html)?.sections[0]?.text).toBe('Standalone.');
+  });
+
+  it('skips an unlisted page, which Docusaurus marks noindex', () => {
+    const html = docsPage('<p>Draft').replace('<title>', '<meta name="robots" content="noindex, nofollow"><title>');
+    expect(extractPage(html)).toBeNull();
+  });
+
+  it('skips a docs version other than the latest, which carries a version banner', () => {
+    const banner = '<div class="theme-doc-version-banner alert">This is documentation for Site 1.x</div>';
+    expect(extractPage(docsPage('<p>Old API').replace('<main>', `<main>${banner}`))).toBeNull();
   });
 
   it.each([

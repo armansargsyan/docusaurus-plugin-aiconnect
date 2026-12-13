@@ -27,22 +27,47 @@ const NOISE_SELECTOR = '.hash-link, button, svg, script, style, noscript';
 
 const SECTION_HEADINGS = new Set(['h2', 'h3']);
 
-/** Returns null for a page with nothing to index, such as a blog list, a tag page, a category card list or 404. */
+/**
+ * Returns null for a page with nothing to index: a blog list, a tag page, a category card list or 404, a page
+ * the site keeps out of search engines (unlisted, noindex), or a docs version other than the latest.
+ */
 export function extractPage(html: string): ExtractedPage | null {
   // Parse <pre> as markup, since Docusaurus draws each line of a code block as its own element.
   const root = parse(html, { blockTextElements: { script: false, style: false, noscript: false } });
   const content = contentOf(root);
-  if (!content) {
+  if (!content || isHiddenFromSearch(root) || isOlderOrNewerVersion(root)) {
     return null;
   }
   const title = cleanText(root.querySelector('main h1')?.text ?? titleTagOf(root));
   content.querySelectorAll(NOISE_SELECTOR).forEach((node) => node.remove());
   content.querySelector('header')?.remove();
-  const codeBlocks = content.querySelectorAll('pre').map(takeCodeBlock);
+  // Code and tables lose their layout in the text extraction: they are rendered on their own and put back.
+  const verbatim: string[] = [];
+  content.querySelectorAll('pre').forEach((pre) => {
+    setAside(pre, codeOf(pre), verbatim);
+  });
+  content.querySelectorAll('table').forEach((table) => {
+    setAside(table, tableOf(table), verbatim);
+  });
   const sections = sectionsOf(content)
-    .map((section) => ({ ...section, text: restoreCodeBlocks(section.text, codeBlocks) }))
+    .map((section) => ({ ...section, text: restoreVerbatim(section.text, verbatim) }))
     .filter((section) => section.text !== '' || section.heading !== '');
   return { title, breadcrumbs: breadcrumbsOf(root), sections };
+}
+
+/** Unlisted docs and posts are built but marked noindex: the site keeps them out of search, and so do we. */
+function isHiddenFromSearch(root: HTMLElement): boolean {
+  return root
+    .querySelectorAll('meta[name="robots"]')
+    .some((meta) => /\bnoindex\b/i.test(meta.getAttribute('content') ?? ''));
+}
+
+/**
+ * Docusaurus draws a version banner on every docs version except the latest one ("unreleased" or "no longer
+ * maintained"). Indexing those would let the chat answer from an outdated or unreleased API.
+ */
+function isOlderOrNewerVersion(root: HTMLElement): boolean {
+  return root.querySelector('.theme-doc-version-banner') !== null;
 }
 
 function contentOf(root: HTMLElement): HTMLElement | null {
@@ -70,30 +95,50 @@ function breadcrumbsOf(root: HTMLElement): string[] {
 }
 
 /**
- * Takes a highlighted code block out of the page and leaves a marker in its place. The text extraction
- * collapses whitespace, which would join the code's lines and drop its indentation, so the code comes back
- * verbatim afterwards.
+ * A highlighted code block's lines, as written, fenced. The fence is longer than any run of backticks in the
+ * code (as CommonMark requires), so a Markdown example that contains fences of its own stays one block.
  */
-function takeCodeBlock(pre: HTMLElement, position: number): string {
+function codeOf(pre: HTMLElement): string {
   const lines = pre.querySelectorAll('.token-line');
-  const code = lines.length > 0 ? lines.map((line) => line.text.replace(/\r?\n$/, '')).join('\n') : pre.text;
-  pre.replaceWith(parse(`<p>${codeMarker(position)}</p>`));
-  return code.replace(/\n+$/, '');
-}
-
-function restoreCodeBlocks(text: string, codeBlocks: readonly string[]): string {
-  return text.replace(
-    CODE_MARKER,
-    (_marker, position: string) => `\`\`\`\n${codeBlocks[Number(position)] ?? ''}\n\`\`\``,
+  const code = (lines.length > 0 ? lines.map((line) => line.text.replace(/\r?\n$/, '')).join('\n') : pre.text).replace(
+    /\n+$/,
+    '',
   );
+  const longestRun = Math.max(0, ...(code.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = '`'.repeat(Math.max(3, longestRun + 1));
+  return `${fence}\n${code}\n${fence}`;
 }
 
-function codeMarker(position: number): string {
-  return `\u2063code${String(position)}\u2063`;
+/** A table as Markdown rows, so each value stays beside its column's name. */
+function tableOf(table: HTMLElement): string {
+  const rows = table
+    .querySelectorAll('tr')
+    .map((row) => row.querySelectorAll('th, td').map((cell) => cleanText(cell.text).replace(/\|/g, '\\|')))
+    .filter((cells) => cells.length > 0);
+  const [header, ...body] = rows;
+  if (!header) {
+    return '';
+  }
+  const line = (cells: string[]) => `| ${cells.join(' | ')} |`;
+  return [line(header), line(header.map(() => '---')), ...body.map(line)].join('\n');
 }
 
-/** An invisible separator around the block's position: it cannot occur in the visible text of a page. */
-const CODE_MARKER = /\u2063code(\d+)\u2063/g;
+/** Swaps an element for a marker and keeps its rendered text aside, to be put back after the text extraction. */
+function setAside(element: HTMLElement, text: string, verbatim: string[]): void {
+  const position = verbatim.push(text) - 1;
+  // parse() wraps what it reads in a root element: insert the paragraph itself, not the root.
+  const marker = parse(`<p>\u2063verbatim${String(position)}\u2063</p>`).firstChild;
+  if (marker) {
+    element.replaceWith(marker);
+  }
+}
+
+function restoreVerbatim(text: string, verbatim: readonly string[]): string {
+  return text.replace(VERBATIM_MARKER, (_marker, position: string) => verbatim[Number(position)] ?? '');
+}
+
+/** An invisible separator around the position: it cannot occur in the visible text of a page. */
+const VERBATIM_MARKER = /\u2063verbatim(\d+)\u2063/g;
 
 /** Cuts the content at its top level h2 and h3. Headings nested in tabs or details stay text of their section. */
 function sectionsOf(content: HTMLElement): PageSection[] {
