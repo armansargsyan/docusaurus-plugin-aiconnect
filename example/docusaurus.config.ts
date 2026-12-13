@@ -36,7 +36,14 @@ const config: Config = {
   },
 
   plugins: [
-    ['docusaurus-plugin-aiconnect', { system: 'You answer questions about the Docusaurus tutorial on this site.' }],
+    [
+      'docusaurus-plugin-aiconnect',
+      {
+        system: 'You answer questions about the Docusaurus tutorial on this site.',
+        title: 'Ask the docs',
+        suggestions: ['How do I add a sidebar?', 'How do I deploy my site?'],
+      },
+    ],
   ],
 
   presets: [

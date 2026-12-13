@@ -15,4 +15,6 @@ export default defineConfig({
   clean: true,
   sourcemap: true,
   external: [/^@docusaurus\//, /^@theme\//, /^@generated\//],
+  // Docusaurus loads the stylesheet as a client module (getClientModules): it ships as a file of its own.
+  onSuccess: "node -e \"require('node:fs').copyFileSync('src/styles.css', 'dist/styles.css')\"",
 });
