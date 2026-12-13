@@ -7,3 +7,5 @@ package-lock.json
 example/docs
 example/blog
 **/fixtures/**
+test-results
+playwright-report

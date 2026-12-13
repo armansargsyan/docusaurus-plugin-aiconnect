@@ -2,46 +2,39 @@ import { themes as prismThemes } from 'prism-react-renderer';
 import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
-// This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
+const PLUGIN_REPO = 'https://github.com/armansargsyan/docusaurus-plugin-aiconnect';
+/** The AI Connect commit the docs were imported from (scripts/import-aiconnect-docs.mjs). */
+const UPSTREAM_DOCS = 'https://github.com/tensorpass/aiconnect/blob/87cf48898ed4935c4781b8d8deddea3ca0003a9b/README.md';
 
 const config: Config = {
-  title: 'My Site',
-  tagline: 'Dinosaurs are cool',
+  title: 'AI Connect docs, with Ask AI',
+  tagline: "A demo of docusaurus-plugin-aiconnect on AI Connect's own documentation",
   favicon: 'img/favicon.ico',
+  future: { v4: true },
 
-  // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future
-  future: {
-    v4: true, // Improve compatibility with the upcoming Docusaurus v4
-  },
-
-  // Set the production url of your site here
-  url: 'https://your-docusaurus-site.example.com',
-  // Set the /<baseUrl>/ pathname under which your site is served
-  // For GitHub pages deployment, it is often '/<projectName>/'
-  baseUrl: '/',
-
-  // GitHub pages deployment config.
-  // If you aren't using GitHub pages, you don't need these.
-  organizationName: 'facebook', // Usually your GitHub org/user name.
-  projectName: 'docusaurus', // Usually your repo name.
+  url: 'https://armansargsyan.github.io',
+  // GitHub Pages serves the demo under the repository's name: the deploy workflow sets BASE_URL.
+  baseUrl: process.env.BASE_URL ?? '/',
+  trailingSlash: false,
 
   onBrokenLinks: 'throw',
+  onBrokenAnchors: 'throw',
+  // The docs are AI Connect's README, CommonMark rather than MDX.
+  markdown: { format: 'detect', hooks: { onBrokenMarkdownLinks: 'throw' } },
 
-  // Even if you don't use internationalization, you can use this field to set
-  // useful metadata like html lang. For example, if your site is Chinese, you
-  // may want to replace "en" with "zh-Hans".
-  i18n: {
-    defaultLocale: 'en',
-    locales: ['en'],
-  },
+  i18n: { defaultLocale: 'en', locales: ['en'] },
 
   plugins: [
     [
       'docusaurus-plugin-aiconnect',
       {
-        system: 'You answer questions about the Docusaurus tutorial on this site.',
-        title: 'Ask the docs',
-        suggestions: ['How do I add a sidebar?', 'How do I deploy my site?'],
+        system: 'You answer questions about AI Connect, the SDK documented on this site.',
+        title: 'Ask the AI Connect docs',
+        suggestions: [
+          'How do I add the chat to a React site?',
+          'Does my site pay for the answers?',
+          'How do I theme the chat?',
+        ],
       },
     ],
   ],
@@ -50,109 +43,41 @@ const config: Config = {
     [
       'classic',
       {
-        docs: {
-          sidebarPath: './sidebars.ts',
-          // Please change this to your repo.
-          // Remove this to remove the "edit this page" links.
-          editUrl: 'https://github.com/facebook/docusaurus/tree/main/packages/create-docusaurus/templates/shared/',
-        },
-        blog: {
-          showReadingTime: true,
-          feedOptions: {
-            type: ['rss', 'atom'],
-            xslt: true,
-          },
-          // Please change this to your repo.
-          // Remove this to remove the "edit this page" links.
-          editUrl: 'https://github.com/facebook/docusaurus/tree/main/packages/create-docusaurus/templates/shared/',
-          // Useful options to enforce blogging best practices
-          onInlineTags: 'warn',
-          onInlineAuthors: 'warn',
-          onUntruncatedBlogPosts: 'warn',
-        },
-        theme: {
-          customCss: './src/css/custom.css',
-        },
+        docs: { sidebarPath: './sidebars.ts' },
+        blog: false,
+        theme: { customCss: './src/css/custom.css' },
       } satisfies Preset.Options,
     ],
   ],
 
   themeConfig: {
-    // Replace with your project's social card
-    image: 'img/docusaurus-social-card.jpg',
-    colorMode: {
-      respectPrefersColorScheme: true,
+    colorMode: { respectPrefersColorScheme: true },
+    announcementBar: {
+      id: 'unofficial-demo',
+      content: `Unofficial demo of <a href="${PLUGIN_REPO}">docusaurus-plugin-aiconnect</a>. The docs are AI Connect's, copied under Apache-2.0; the official ones are at <a href="https://tensorpass.app/docs">tensorpass.app/docs</a>.`,
+      isCloseable: false,
     },
     navbar: {
-      title: 'My Site',
-      logo: {
-        alt: 'My Site Logo',
-        src: 'img/logo.svg',
-      },
+      title: 'AI Connect docs (demo)',
       items: [
-        {
-          type: 'docSidebar',
-          sidebarId: 'tutorialSidebar',
-          position: 'left',
-          label: 'Tutorial',
-        },
-        { to: '/blog', label: 'Blog', position: 'left' },
-        {
-          href: 'https://github.com/facebook/docusaurus',
-          label: 'GitHub',
-          position: 'right',
-        },
+        { type: 'docSidebar', sidebarId: 'docs', position: 'left', label: 'Docs' },
+        { href: PLUGIN_REPO, label: 'Plugin on GitHub', position: 'right' },
       ],
     },
     footer: {
       style: 'dark',
       links: [
         {
-          title: 'Docs',
+          title: 'This demo',
           items: [
-            {
-              label: 'Tutorial',
-              to: '/docs/intro',
-            },
-          ],
-        },
-        {
-          title: 'Community',
-          items: [
-            {
-              label: 'Stack Overflow',
-              href: 'https://stackoverflow.com/questions/tagged/docusaurus',
-            },
-            {
-              label: 'Discord',
-              href: 'https://discordapp.com/invite/docusaurus',
-            },
-            {
-              label: 'X',
-              href: 'https://x.com/docusaurus',
-            },
-          ],
-        },
-        {
-          title: 'More',
-          items: [
-            {
-              label: 'Blog',
-              to: '/blog',
-            },
-            {
-              label: 'GitHub',
-              href: 'https://github.com/facebook/docusaurus',
-            },
+            { label: 'docusaurus-plugin-aiconnect', href: PLUGIN_REPO },
+            { label: 'AI Connect on GitHub', href: 'https://github.com/tensorpass/aiconnect' },
           ],
         },
       ],
-      copyright: `Copyright © ${new Date().getFullYear()} My Project, Inc. Built with Docusaurus.`,
+      copyright: `Documentation copyright 2026 TensorPass, from <a href="${UPSTREAM_DOCS}">the AI Connect README</a>, licensed under Apache-2.0. Not affiliated with TensorPass.`,
     },
-    prism: {
-      theme: prismThemes.github,
-      darkTheme: prismThemes.dracula,
-    },
+    prism: { theme: prismThemes.github, darkTheme: prismThemes.dracula },
   } satisfies Preset.ThemeConfig,
 };
 

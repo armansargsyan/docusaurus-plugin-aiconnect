@@ -1,4 +1,4 @@
-// Lint rules for the repository. Type-aware rules run on the plugin's source; the example site is a plain
+// Lint rules for the repository. Type-aware rules run on the plugin's source and the end-to-end test; the example site is a plain
 // Docusaurus scaffold and is left to Docusaurus's own checks.
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
@@ -8,7 +8,7 @@ export default tseslint.config(
   { ignores: ['**/dist/**', '**/build/**', '**/.docusaurus/**', '**/node_modules/**', 'example/**'] },
   js.configs.recommended,
   {
-    files: ['packages/**/*.{ts,tsx}'],
+    files: ['packages/**/*.{ts,tsx}', 'e2e/**/*.ts'],
     extends: [...tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked],
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
@@ -24,7 +24,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/*.test.ts'],
+    files: ['**/*.test.ts', 'e2e/**/*.spec.ts'],
     rules: { 'max-lines-per-function': 'off' },
   },
 );
