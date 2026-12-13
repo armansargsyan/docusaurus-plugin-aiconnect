@@ -17,6 +17,14 @@ function collectErrors(page: Page): string[] {
 const walletChats = (page: Page) =>
   page.evaluate(() => (window as unknown as { fakeWallet: { chats: WalletChat[] } }).fakeWallet.chats);
 
+/** The url of the first section search_docs returned, from the tool result the site sent back to the AI. */
+function topResultOf(chat: WalletChat | undefined): string {
+  const result = chat?.messages.find((message) => message.role === 'tool')?.content;
+  const json = String(result).replace(/^<tool-result-[^>]*>\s*|\s*<\/tool-result-[^>]*>$/g, '');
+  const { results } = JSON.parse(json) as { results: { url: string }[] };
+  return results[0]?.url ?? '';
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(installFakeWallet);
 });
@@ -42,19 +50,22 @@ test("a question is answered from the docs, with a link to the section the visit
   await page.goto('/');
   await page.getByRole('button', { name: 'Open the chat' }).click();
   await page.getByRole('button', { name: 'How do I theme the chat?' }).click();
+  await expect(page.locator('.aiconnect-docusaurus').getByText('The docs cover it in')).toBeVisible();
 
-  const source = page.getByRole('link', { name: 'Theming with the --aic-* tokens' });
-  await expect(source).toBeVisible();
-
-  const [first] = await walletChats(page);
+  const [first, second] = await walletChats(page);
   expect(first?.tools?.map((tool) => tool.name).sort()).toEqual(['get_page', 'search_docs']);
   expect(first?.messages[0]?.role).toBe('system');
   expect(first?.messages[0]?.content).toContain('You answer questions about AI Connect');
   expect(first?.messages[0]?.content).toContain('search_docs');
 
+  // The search ran on the site's real index; which section ranks first is the unit tests' concern.
+  const found = topResultOf(second);
+  expect(found).toMatch(/^\/docs\//);
+  const source = page.locator(`.aiconnect-docusaurus a[href$="${found}"]`);
+  await expect(source).toBeVisible();
   await source.click();
-  await expect(page).toHaveURL(/\/docs\/interface\/theming$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Theming with the --aic-* tokens');
+  await expect(page).toHaveURL((url) => `${url.pathname}${url.hash}`.endsWith(found));
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

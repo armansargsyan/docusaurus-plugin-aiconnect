@@ -9,5 +9,5 @@ The pages in `docs/` are generated from the [AI Connect README](https://github.c
 node scripts/import-aiconnect-docs.mjs <checkout> <commit sha>
 ```
 
-Then update the commit in `docusaurus.config.ts`. From the repository root, `npm run example:build` builds the site and
+It replaces the pages it generates and records the commit in `docs-source.json`, which the footer credits. From the repository root, `npm run example:build` builds the site and
 `npm run example:serve` serves it.

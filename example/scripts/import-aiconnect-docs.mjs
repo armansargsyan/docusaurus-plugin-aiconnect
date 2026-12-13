@@ -72,19 +72,25 @@ function sectionsOf(markdown) {
   return sections;
 }
 
-/** Every heading's anchor, mapped to the page it lands on. */
+/**
+ * Every README anchor, mapped to the page it lands on and its id there. The README's anchors are numbered across
+ * the whole file, as GitHub does; Docusaurus numbers each page's own, so a repeated heading can change id.
+ */
 function anchorsOf(sections) {
-  const slugger = new GithubSlugger();
+  const readme = new GithubSlugger();
   const anchors = new Map();
   for (const [page, , titles] of PAGES) {
+    const onPage = new GithubSlugger();
     for (const title of titles) {
       if (title !== PREAMBLE) {
-        anchors.set(slugger.slug(title), { page, whole: titles.length === 1 });
+        // A page's only section becomes its title, which has no anchor of its own.
+        const id = titles.length === 1 ? '' : onPage.slug(title);
+        anchors.set(readme.slug(title), { page, id });
       }
       for (const line of sections.get(title) ?? []) {
         const sub = /^#{3,6} (.+)$/.exec(line);
         if (sub) {
-          anchors.set(slugger.slug(sub[1]), { page, whole: false });
+          anchors.set(readme.slug(sub[1]), { page, id: onPage.slug(sub[1]) });
         }
       }
     }
@@ -101,7 +107,7 @@ function rewriteLinks(text, anchors, page) {
       }
       // A link to the .md file: Docusaurus resolves it, checks it at build, and adds the base URL.
       const file = path.posix.relative(path.posix.dirname(page), `${anchor.page}.md`);
-      return `](${file.startsWith('.') ? file : `./${file}`}${anchor.whole ? '' : target})`;
+      return `](${file.startsWith('.') ? file : `./${file}`}${anchor.id === '' ? '' : `#${anchor.id}`})`;
     }
     if (/^[a-z]+:/i.test(target)) {
       return link;
@@ -141,7 +147,13 @@ if (unplaced.length > 0 || missing.length > 0) {
 }
 
 const docs = path.resolve(import.meta.dirname, '../docs');
-rmSync(docs, { recursive: true, force: true });
+// Only what this script writes is replaced: a page added by hand beside it stays.
+for (const folder of Object.keys(CATEGORIES)) {
+  rmSync(path.join(docs, folder), { recursive: true, force: true });
+}
+for (const [page] of PAGES.filter(([page]) => !page.includes('/'))) {
+  rmSync(path.join(docs, `${page}.md`), { force: true });
+}
 const anchors = anchorsOf(sections);
 const source = `${UPSTREAM}/blob/${sha}/README.md`;
 PAGES.forEach(([page, title, titles], position) => {
@@ -163,4 +175,9 @@ Object.entries(CATEGORIES).forEach(([folder, label]) => {
   const category = { label, position: 1 + PAGES.findIndex(([page]) => page.startsWith(`${folder}/`)) };
   writeFileSync(path.join(docs, folder, '_category_.json'), `${JSON.stringify(category, null, 2)}\n`);
 });
+// The site's footer credits the same commit.
+writeFileSync(
+  path.resolve(import.meta.dirname, '../docs-source.json'),
+  `${JSON.stringify({ repository: UPSTREAM, commit: sha, readme: source }, null, 2)}\n`,
+);
 console.log(`Imported ${String(PAGES.length)} pages from ${source}`);

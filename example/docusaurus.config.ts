@@ -1,10 +1,10 @@
 import { themes as prismThemes } from 'prism-react-renderer';
 import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
+// Written by scripts/import-aiconnect-docs.mjs: the AI Connect commit the docs come from.
+import docsSource from './docs-source.json';
 
 const PLUGIN_REPO = 'https://github.com/armansargsyan/docusaurus-plugin-aiconnect';
-/** The AI Connect commit the docs were imported from (scripts/import-aiconnect-docs.mjs). */
-const UPSTREAM_DOCS = 'https://github.com/tensorpass/aiconnect/blob/87cf48898ed4935c4781b8d8deddea3ca0003a9b/README.md';
 
 const config: Config = {
   title: 'AI Connect docs, with Ask AI',
@@ -75,7 +75,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `Documentation copyright 2026 TensorPass, from <a href="${UPSTREAM_DOCS}">the AI Connect README</a>, licensed under Apache-2.0. Not affiliated with TensorPass.`,
+      copyright: `Documentation copyright 2026 TensorPass, from <a href="${docsSource.readme}">the AI Connect README</a>, licensed under Apache-2.0. Not affiliated with TensorPass.`,
     },
     prism: { theme: prismThemes.github, darkTheme: prismThemes.dracula },
   } satisfies Preset.ThemeConfig,
