@@ -3,7 +3,7 @@ import type { LoadContext, PluginContentLoadedActions } from '@docusaurus/types'
 import pluginAiConnect, { PLUGIN_NAME } from './index.js';
 import { DEFAULT_SYSTEM } from './options.js';
 
-const context = {} as LoadContext;
+const context = { baseUrl: '/docs-site/' } as LoadContext;
 const plugin = (id = 'default') => pluginAiConnect(context, { id, system: DEFAULT_SYSTEM });
 
 describe('pluginAiConnect', () => {
@@ -12,11 +12,14 @@ describe('pluginAiConnect', () => {
     expect(themePath).toMatch(/[/\\]theme$/);
   });
 
-  it('hands the system prompt to the browser as global data', async () => {
+  it('hands the system prompt and the index address to the browser', async () => {
     const setGlobalData = vi.fn();
     const actions = { setGlobalData } as unknown as PluginContentLoadedActions;
     await plugin().contentLoaded?.({ content: undefined, actions });
-    expect(setGlobalData).toHaveBeenCalledWith({ system: DEFAULT_SYSTEM });
+    expect(setGlobalData).toHaveBeenCalledWith({
+      system: DEFAULT_SYSTEM,
+      indexUrl: '/docs-site/ask-ai-index.json',
+    });
   });
 
   it('refuses a custom id, which the theme could not read', () => {

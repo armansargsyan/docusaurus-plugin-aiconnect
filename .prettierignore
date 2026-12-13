@@ -6,3 +6,4 @@ package-lock.json
 .changeset/*.md
 example/docs
 example/blog
+**/fixtures/**

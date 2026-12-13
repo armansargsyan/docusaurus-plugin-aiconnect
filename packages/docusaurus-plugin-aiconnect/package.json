@@ -37,16 +37,19 @@
   },
   "dependencies": {
     "@tensorpass/aiconnect": "^0.1.22",
-    "@tensorpass/aiconnect-react": "^0.1.22"
+    "@tensorpass/aiconnect-react": "^0.1.22",
+    "node-html-parser": "^9.0.21"
   },
   "peerDependencies": {
     "@docusaurus/core": "^3.5.0",
+    "@docusaurus/logger": "^3.5.0",
     "@docusaurus/utils-validation": "^3.5.0",
     "react": ">=19",
     "react-dom": ">=19"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.6",
+    "@docusaurus/logger": "^3.10.2",
     "@docusaurus/module-type-aliases": "^3.10.2",
     "@docusaurus/types": "^3.10.2",
     "@docusaurus/utils-validation": "^3.10.2",
