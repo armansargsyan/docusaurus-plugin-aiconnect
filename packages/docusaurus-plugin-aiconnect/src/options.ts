@@ -11,9 +11,8 @@ export interface PluginOptions {
 
 export type Options = Partial<PluginOptions>;
 
-export const DEFAULT_SYSTEM =
-  'You answer questions about this documentation site. Answer only from the documentation, ' +
-  'and say so when the documentation does not cover the question.';
+/** What the chat is for. How to use the search tools is added to every prompt, this one or the site's own. */
+export const DEFAULT_SYSTEM = 'You answer questions about this documentation site, briefly and precisely.';
 
 const schema = Joi.object<PluginOptions>({
   // Docusaurus validates without conversion, so a blank prompt is refused rather than trimmed.
