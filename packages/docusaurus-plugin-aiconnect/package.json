@@ -1,6 +1,6 @@
 {
   "name": "docusaurus-plugin-aiconnect",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Ask AI for any Docusaurus site, answered by your visitors' own AI accounts through AI Connect.",
   "keywords": [
     "docusaurus",

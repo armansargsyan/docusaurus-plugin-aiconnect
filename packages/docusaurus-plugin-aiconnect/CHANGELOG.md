@@ -1,5 +1,11 @@
 # docusaurus-plugin-aiconnect
 
+## 0.1.1
+
+### Patch Changes
+
+- The README's licence badge links to the licence on GitHub, so it also works on the npm page.
+
 ## 0.1.0
 
 ### Minor Changes
