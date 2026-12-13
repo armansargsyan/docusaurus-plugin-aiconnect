@@ -40,10 +40,24 @@ describe('createDocsTools', () => {
   });
 
   it.each([
+    ['3', 3],
+    [3.0, 3],
+    [0, 1],
+    [50, 10],
+  ])('reads a limit of %j as %i', async (limit, expected) => {
+    const { results } = JSON.parse(
+      await call(SEARCH_DOCS, { query: 'retries configuration timeout logging', limit }),
+    ) as {
+      results: unknown[];
+    };
+    expect(results).toHaveLength(Math.min(expected, 5));
+  });
+
+  it.each([
     [SEARCH_DOCS, {}],
     [SEARCH_DOCS, { query: '  ' }],
-    [SEARCH_DOCS, { query: 'x', limit: 0 }],
     [SEARCH_DOCS, { query: 'x', limit: 2.5 }],
+    [SEARCH_DOCS, { query: 'x', limit: 'three' }],
     [GET_PAGE, { url: 7 }],
     [GET_PAGE, { url: '/docs/missing' }],
   ])('answers %s with %j with an error the model can read', async (name, args) => {

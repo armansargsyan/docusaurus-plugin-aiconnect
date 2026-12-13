@@ -1,5 +1,6 @@
 // Searches the index in the browser: full-text search over every section, with a page's title, a section's
-// heading and the page's breadcrumbs weighing more than its body. Typos and word beginnings still match.
+// heading and the page's breadcrumbs weighing more than its body. Typos and word beginnings still match, and
+// Chinese, Japanese and Korean text, written without spaces, is searched by pairs of characters.
 import MiniSearch from 'minisearch';
 import type { DocsIndex, IndexedChunk, IndexedPage } from '../indexer/types.js';
 
@@ -17,8 +18,10 @@ export interface PageContent {
   title: string;
   breadcrumbs: string[];
   text: string;
-  /** True when the page was cut to fit in the model's context. */
+  /** True when sections were left out to fit the model's context. */
   truncated: boolean;
+  /** How many sections were left out, 0 when the page is whole. */
+  omittedSections: number;
 }
 
 /** Longest page text get_page returns, in characters: about 5,000 tokens. */
@@ -26,14 +29,16 @@ export const MAX_PAGE_LENGTH = 20_000;
 
 const FIELDS = ['title', 'heading', 'breadcrumbs', 'text'] as const;
 type Field = (typeof FIELDS)[number];
+type Document = IndexedChunk & { id: number };
 
 export class DocsSearch {
-  private readonly engine: MiniSearch<IndexedChunk & { id: number }>;
+  private readonly engine: MiniSearch<Document>;
 
-  constructor(private readonly index: DocsIndex) {
-    this.engine = new MiniSearch({
+  private constructor(private readonly index: DocsIndex) {
+    this.engine = new MiniSearch<Document>({
       fields: [...FIELDS],
       extractField: (chunk, field) => this.fieldOf(chunk, field as Field | 'id'),
+      tokenize,
       searchOptions: {
         boost: { title: 3, heading: 2, breadcrumbs: 1.5 },
         // Word beginnings match from three letters ("config" finds "configuration"), and typos are forgiven.
@@ -42,7 +47,13 @@ export class DocsSearch {
         combineWith: 'OR',
       },
     });
-    this.engine.addAll(index.chunks.map((chunk, id) => ({ ...chunk, id })));
+  }
+
+  /** Indexes the sections in batches that yield to the browser, so a large site does not freeze the page. */
+  static async create(index: DocsIndex): Promise<DocsSearch> {
+    const search = new DocsSearch(index);
+    await search.engine.addAllAsync(index.chunks.map((chunk, id) => ({ ...chunk, id })));
+    return search;
   }
 
   search(query: string, limit: number): SearchHit[] {
@@ -64,21 +75,32 @@ export class DocsSearch {
     if (!page) {
       return null;
     }
-    const text = this.index.chunks
+    const sections = this.index.chunks
       .filter((chunk) => chunk.page === position)
-      .map((chunk) => (chunk.heading === '' ? chunk.text : `## ${chunk.heading}\n${chunk.text}`))
-      .join('\n\n');
-    const truncated = text.length > MAX_PAGE_LENGTH;
+      .map((chunk) => (chunk.heading === '' ? chunk.text : `## ${chunk.heading}\n${chunk.text}`));
+    // Cut between whole sections, never inside one: a section cut in two can leave a code fence open.
+    const kept: string[] = [];
+    let length = 0;
+    for (const section of sections) {
+      const added = (kept.length > 0 ? 2 : 0) + section.length;
+      if (length + added > MAX_PAGE_LENGTH) {
+        break;
+      }
+      kept.push(section);
+      length += added;
+    }
+    const omittedSections = sections.length - kept.length;
     return {
       url: page.url,
       title: page.title,
       breadcrumbs: page.breadcrumbs,
-      text: truncated ? text.slice(0, MAX_PAGE_LENGTH) : text,
-      truncated,
+      text: kept.join('\n\n'),
+      truncated: omittedSections > 0,
+      omittedSections,
     };
   }
 
-  private fieldOf(chunk: IndexedChunk & { id: number }, field: Field | 'id'): string | number {
+  private fieldOf(chunk: Document, field: Field | 'id'): string | number {
     const page = this.index.pages[chunk.page];
     switch (field) {
       case 'id':
@@ -91,6 +113,37 @@ export class DocsSearch {
         return chunk[field];
     }
   }
+}
+
+/** Han, kana, hangul: scripts a page may write without spaces between words. */
+const CJK_RUN = /[぀-ヿ㐀-䶿一-鿿가-힯豈-﫿]+/g;
+const defaultTokenize = MiniSearch.getDefault('tokenize') as (text: string) => string[];
+
+/**
+ * MiniSearch's words, with each run of CJK characters cut into overlapping pairs: 侧边栏 gives 侧边 and 边栏, so a
+ * question that shares a two-character word with a section finds it. Queries are cut the same way.
+ */
+export function tokenize(text: string): string[] {
+  return defaultTokenize(text).flatMap((word) => {
+    const runs = word.match(CJK_RUN);
+    if (!runs) {
+      return [word];
+    }
+    const rest = word
+      .replace(CJK_RUN, ' ')
+      .split(' ')
+      .filter((part) => part !== '');
+    return [...rest, ...runs.flatMap(pairsOf)];
+  });
+}
+
+function pairsOf(run: string): string[] {
+  // Code points, not UTF-16 units: a rare Han character outside the basic plane stays one character.
+  const characters = Array.from(run);
+  if (characters.length < 2) {
+    return characters;
+  }
+  return characters.slice(1).map((character, position) => `${characters[position] ?? ''}${character}`);
 }
 
 function hitOf(chunk: IndexedChunk, page: IndexedPage): SearchHit {

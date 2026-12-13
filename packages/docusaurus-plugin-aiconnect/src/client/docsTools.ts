@@ -59,7 +59,7 @@ export function createDocsTools(loadIndex: () => Promise<DocsIndex>): ToolSource
     // Built once, on the first call: listing the tools does not download the index. A failure is forgotten,
     // so the next call tries again.
     if (!search) {
-      const building = loadIndex().then((index) => new DocsSearch(index));
+      const building = loadIndex().then((index) => DocsSearch.create(index));
       building.catch(() => {
         search = null;
       });
@@ -87,18 +87,34 @@ export function createDocsTools(loadIndex: () => Promise<DocsIndex>): ToolSource
 }
 
 function searchDocs(engine: DocsSearch, args: Record<string, unknown>): string {
-  const { query, limit = DEFAULT_RESULTS } = args;
+  const { query } = args;
   if (typeof query !== 'string' || query.trim() === '') {
     return toolError('query must be a non-empty string.');
   }
-  if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1) {
+  const limit = limitOf(args.limit);
+  if (limit === null) {
     return toolError(`limit must be a whole number from 1 to ${String(MAX_RESULTS)}.`);
   }
-  const results = engine.search(query, Math.min(limit, MAX_RESULTS));
+  const results = engine.search(query, limit);
   if (results.length === 0) {
     return JSON.stringify({ results, note: 'No section matches. Search again with other words.' });
   }
   return JSON.stringify({ results });
+}
+
+/**
+ * Some models send numbers as strings ("3") or as 3.0 whatever the schema says: read those, and keep the
+ * count within 1 to MAX_RESULTS rather than spend a round trip on an error.
+ */
+function limitOf(value: unknown): number | null {
+  if (value === undefined) {
+    return DEFAULT_RESULTS;
+  }
+  const limit = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  if (typeof limit !== 'number' || !Number.isInteger(limit)) {
+    return null;
+  }
+  return Math.min(Math.max(limit, 1), MAX_RESULTS);
 }
 
 function getPage(engine: DocsSearch, args: Record<string, unknown>): string {

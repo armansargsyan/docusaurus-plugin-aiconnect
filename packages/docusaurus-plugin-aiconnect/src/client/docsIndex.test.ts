@@ -26,6 +26,12 @@ describe('loadDocsIndex', () => {
     await expect(load).rejects.toThrow(/docusaurus start/);
   });
 
+  it('treats an HTML page answered in place of the index as a missing index', async () => {
+    const html = () =>
+      Promise.resolve(new Response('<!doctype html>', { status: 200, headers: { 'content-type': 'text/html' } }));
+    await expect(loadDocsIndex('/ask-ai-index.json', html)).rejects.toThrow(/missing/);
+  });
+
   it('refuses a file that is not an index of this version', async () => {
     await expect(loadDocsIndex('/a.json', () => json({ version: 2, pages: [], chunks: [] }))).rejects.toThrow(/format/);
     await expect(

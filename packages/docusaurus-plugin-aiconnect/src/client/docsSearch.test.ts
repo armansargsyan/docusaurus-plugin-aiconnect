@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { DocsSearch, MAX_PAGE_LENGTH } from './docsSearch.js';
+import { DocsSearch, MAX_PAGE_LENGTH, tokenize } from './docsSearch.js';
 import { SAMPLE_INDEX } from './fixtures.js';
 import type { DocsIndex } from '../indexer/types.js';
 
-const search = new DocsSearch(SAMPLE_INDEX);
+const search = await DocsSearch.create(SAMPLE_INDEX);
 
 describe('DocsSearch.search', () => {
   it('returns matching sections with their address, page and text', () => {
@@ -44,6 +44,7 @@ describe('DocsSearch.page', () => {
       breadcrumbs: ['Guides', 'Retries'],
       text: 'Failed requests can be retried automatically.\n\n## Timeout\nPass timeout in milliseconds to give up early.',
       truncated: false,
+      omittedSections: 0,
     });
   });
 
@@ -60,19 +61,45 @@ describe('DocsSearch.page', () => {
     expect(search.page('/docs/missing')).toBeNull();
   });
 
-  it('cuts a page too long for the model and says so', () => {
+  it('leaves out whole sections of a page too long for the model, and says how many', async () => {
     const long: DocsIndex = {
       version: 1,
       pages: [{ url: '/docs/long', title: 'Long', breadcrumbs: [] }],
       chunks: Array.from({ length: 15 }, (_, i) => ({
         page: 0,
         anchor: `s${String(i)}`,
-        heading: 'S',
-        text: 'x'.repeat(2000),
+        heading: `S${String(i)}`,
+        text: `\`\`\`\n${'x'.repeat(1990)}\n\`\`\``,
       })),
     };
-    const page = new DocsSearch(long).page('/docs/long');
+    const page = (await DocsSearch.create(long)).page('/docs/long');
     expect(page?.truncated).toBe(true);
-    expect(page?.text).toHaveLength(MAX_PAGE_LENGTH);
+    expect(page?.omittedSections).toBeGreaterThan(0);
+    expect(page?.text.length).toBeLessThanOrEqual(MAX_PAGE_LENGTH);
+    // Every kept section is whole, so every fence it opens is closed.
+    expect((page?.text.match(/^```$/gm) ?? []).length % 2).toBe(0);
+  });
+});
+
+describe('search in scripts written without spaces', () => {
+  it('cuts CJK runs into overlapping pairs and keeps other words', () => {
+    expect(tokenize('配置侧边栏 sidebar')).toEqual(['配置', '置侧', '侧边', '边栏', 'sidebar']);
+    expect(tokenize('使用docusaurus构建')).toEqual(['docusaurus', '使用', '构建']);
+  });
+
+  it('finds a Chinese section from a question that shares words with it', async () => {
+    const zh: DocsIndex = {
+      version: 1,
+      pages: [
+        { url: '/zh/docs/sidebar', title: '侧边栏', breadcrumbs: [] },
+        { url: '/zh/docs/deploy', title: '部署', breadcrumbs: [] },
+      ],
+      chunks: [
+        { page: 0, anchor: '', heading: '', text: '你可以在 sidebars.js 中配置侧边栏的顺序。' },
+        { page: 1, anchor: '', heading: '', text: '运行构建命令,然后把站点部署到服务器。' },
+      ],
+    };
+    const hits = (await DocsSearch.create(zh)).search('如何配置侧边栏', 2);
+    expect(hits[0]?.url).toBe('/zh/docs/sidebar');
   });
 });

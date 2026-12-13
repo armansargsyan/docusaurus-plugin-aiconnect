@@ -18,7 +18,7 @@ describe('pluginAiConnect', () => {
     await plugin().contentLoaded?.({ content: undefined, actions });
     expect(setGlobalData).toHaveBeenCalledWith({
       system: DEFAULT_SYSTEM,
-      indexUrl: '/docs-site/ask-ai-index.json',
+      indexUrl: expect.stringMatching(/^\/docs-site\/ask-ai-index\.json\?v=[0-9a-z]+$/) as unknown,
     });
   });
 

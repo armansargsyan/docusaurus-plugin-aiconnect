@@ -34,7 +34,9 @@ async function fetchDocsIndex(url: string, fetchIndex: FetchIndex): Promise<Docs
   } catch {
     throw new IndexUnavailableError('The documentation index could not be downloaded: the connection failed.');
   }
-  if (response.status === 404) {
+  // A host that answers every unknown path with an HTML page (a single-page-app rewrite) means missing, too.
+  const isHtml = response.headers.get('content-type')?.includes('text/html') ?? false;
+  if (response.status === 404 || (response.ok && isHtml)) {
     throw new IndexUnavailableError(
       `The documentation index is missing at ${url}. It is written by "docusaurus build", so it does not exist ` +
         'under "docusaurus start": build and serve the site to search its documentation.',
