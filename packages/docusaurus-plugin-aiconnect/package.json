@@ -1,6 +1,6 @@
 {
   "name": "docusaurus-plugin-aiconnect",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Ask AI for any Docusaurus site, answered by your visitors' own AI accounts through AI Connect.",
   "keywords": [
     "docusaurus",
@@ -13,6 +13,14 @@
     "mcp"
   ],
   "license": "Apache-2.0",
+  "author": "armansargsyan",
+  "homepage": "https://armansargsyan.github.io/docusaurus-plugin-aiconnect/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/armansargsyan/docusaurus-plugin-aiconnect.git",
+    "directory": "packages/docusaurus-plugin-aiconnect"
+  },
+  "bugs": "https://github.com/armansargsyan/docusaurus-plugin-aiconnect/issues",
   "type": "module",
   "exports": {
     ".": {
@@ -21,7 +29,9 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "sideEffects": [
     "*.css"
@@ -33,7 +43,8 @@
     "build": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check:package": "publint && attw --pack . --profile esm-only"
+    "check:package": "publint && attw --pack . --profile esm-only",
+    "prepack": "node -e \"for (const f of ['README.md', 'LICENSE']) require('node:fs').copyFileSync('../../' + f, f)\""
   },
   "dependencies": {
     "@tensorpass/aiconnect": "^0.1.22",
@@ -60,5 +71,8 @@
     "publint": "^0.3.25",
     "tsup": "^9.0.0",
     "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

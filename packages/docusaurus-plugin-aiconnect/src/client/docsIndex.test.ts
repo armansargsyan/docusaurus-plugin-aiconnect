@@ -1,23 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { forgetLoadedIndexes, IndexUnavailableError, loadDocsIndex } from './docsIndex.js';
+import { describe, expect, it } from 'vitest';
+import { IndexUnavailableError, loadDocsIndex } from './docsIndex.js';
 import { SAMPLE_INDEX } from './fixtures.js';
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
 
-beforeEach(() => {
-  forgetLoadedIndexes();
-});
-
 describe('loadDocsIndex', () => {
-  it('fetches the index once for every caller', async () => {
-    const fetchIndex = vi.fn(() => json(SAMPLE_INDEX));
-    const [first, second] = await Promise.all([
-      loadDocsIndex('/ask-ai-index.json', fetchIndex),
-      loadDocsIndex('/ask-ai-index.json', fetchIndex),
-    ]);
-    expect(first).toEqual(SAMPLE_INDEX);
-    expect(second).toBe(first);
-    expect(fetchIndex).toHaveBeenCalledTimes(1);
+  it('returns the index it fetched', async () => {
+    await expect(loadDocsIndex('/ask-ai-index.json', () => json(SAMPLE_INDEX))).resolves.toEqual(SAMPLE_INDEX);
   });
 
   it('explains a missing index, which is the case under docusaurus start', async () => {
@@ -39,12 +28,8 @@ describe('loadDocsIndex', () => {
     ).rejects.toThrow(/format/);
   });
 
-  it('reports a failed connection and tries again on the next call', async () => {
-    const fetchIndex = vi
-      .fn<(url: string) => Promise<Response>>()
-      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockImplementation(() => json(SAMPLE_INDEX));
-    await expect(loadDocsIndex('/ask-ai-index.json', fetchIndex)).rejects.toThrow(/connection failed/);
-    await expect(loadDocsIndex('/ask-ai-index.json', fetchIndex)).resolves.toEqual(SAMPLE_INDEX);
+  it('reports a failed connection', async () => {
+    const offline = () => Promise.reject(new TypeError('Failed to fetch'));
+    await expect(loadDocsIndex('/ask-ai-index.json', offline)).rejects.toThrow(/connection failed/);
   });
 });

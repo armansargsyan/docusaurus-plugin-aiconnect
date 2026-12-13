@@ -1,4 +1,5 @@
-// Fetches ask-ai-index.json once per page view, when the visitor's AI first searches, not when the page loads.
+// Fetches and checks ask-ai-index.json. The tools call it on the first search, not when the page loads, and
+// keep what it returns (docsTools.ts).
 import type { DocsIndex } from '../indexer/types.js';
 import { INDEX_VERSION } from '../indexer/types.js';
 
@@ -9,25 +10,10 @@ export class IndexUnavailableError extends Error {
   override name = 'IndexUnavailableError';
 }
 
-const loads = new Map<string, Promise<DocsIndex>>();
-
-export function loadDocsIndex(url: string, fetchIndex: FetchIndex = (address) => fetch(address)): Promise<DocsIndex> {
-  let load = loads.get(url);
-  if (!load) {
-    load = fetchDocsIndex(url, fetchIndex);
-    // A failed load is forgotten, so the next question tries again (a dropped connection, a redeploy).
-    load.catch(() => loads.delete(url));
-    loads.set(url, load);
-  }
-  return load;
-}
-
-/** For tests: forget every index fetched so far. */
-export function forgetLoadedIndexes(): void {
-  loads.clear();
-}
-
-async function fetchDocsIndex(url: string, fetchIndex: FetchIndex): Promise<DocsIndex> {
+export async function loadDocsIndex(
+  url: string,
+  fetchIndex: FetchIndex = (address) => fetch(address),
+): Promise<DocsIndex> {
   let response: Response;
   try {
     response = await fetchIndex(url);

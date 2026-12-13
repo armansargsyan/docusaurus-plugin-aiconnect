@@ -23,6 +23,17 @@ describe('createDocsTools', () => {
     expect(loadIndex).not.toHaveBeenCalled();
   });
 
+  it('loads the index once for every call, the parallel ones included', async () => {
+    const loadIndex = vi.fn(() => Promise.resolve(SAMPLE_INDEX));
+    const source = createDocsTools(loadIndex);
+    await Promise.all([
+      call(SEARCH_DOCS, { query: 'retries' }, source),
+      call(GET_PAGE, { url: '/docs/intro' }, source),
+    ]);
+    await call(SEARCH_DOCS, { query: 'timeout' }, source);
+    expect(loadIndex).toHaveBeenCalledTimes(1);
+  });
+
   it('searches the docs and answers with sections the model can link', async () => {
     const { results } = JSON.parse(await call(SEARCH_DOCS, { query: 'timeout' })) as { results: { url: string }[] };
     expect(results[0]?.url).toBe('/docs/retries#timeout');

@@ -10,3 +10,5 @@ coverage/
 !.env.example
 test-results/
 playwright-report/
+packages/*/README.md
+packages/*/LICENSE

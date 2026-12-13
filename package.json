@@ -18,7 +18,8 @@
     "example:serve": "npm run serve -w example",
     "changeset": "changeset",
     "prepare": "simple-git-hooks",
-    "e2e": "playwright test -c e2e/playwright.config.ts"
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "record-demo": "playwright test -c e2e/record.config.ts && node scripts/demo-gif.mjs"
   },
   "simple-git-hooks": {
     "pre-commit": "npx lint-staged"

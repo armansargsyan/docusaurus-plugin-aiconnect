@@ -21,7 +21,17 @@ export default tseslint.config(
       'max-lines-per-function': ['warn', { max: 60, skipBlankLines: true, skipComments: true }],
       'max-depth': ['warn', 4],
       '@typescript-eslint/consistent-type-imports': 'error',
+      // Leaving a key out of an object by destructuring it beside a rest is intended: ({ id, ...rest }) => rest.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { ignoreRestSiblings: true, varsIgnorePattern: '^_', argsIgnorePattern: '^_' },
+      ],
     },
+  },
+  {
+    // Node scripts run outside any bundler.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { console: 'readonly', process: 'readonly' } },
   },
   {
     files: ['**/*.test.ts', 'e2e/**/*.spec.ts'],

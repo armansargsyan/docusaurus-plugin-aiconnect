@@ -53,17 +53,7 @@ export function validateOptions({ validate, options }: OptionValidationContext<O
   return validate(schema, options);
 }
 
-/** The options the browser needs to draw the chat, without the plugin's own. */
-export function chatUiOf({
-  variant,
-  colors,
-  suggestions,
-  title,
-  intro,
-  placeholder,
-  launcherLabel,
-}: PluginOptions): ChatUi {
-  const optional = { title, intro, placeholder, launcherLabel };
-  const set = Object.fromEntries(Object.entries(optional).filter(([, value]) => value !== undefined));
-  return { variant, colors, suggestions, ...set };
+/** The options the browser needs to draw the chat: all of them but the plugin's own. */
+export function chatUiOf({ id: _id, system: _system, ...ui }: PluginOptions): ChatUi {
+  return ui;
 }
