@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { LoadContext, Plugin } from '@docusaurus/types';
 import { writeIndex } from './indexer/writeIndex.js';
 import { INDEX_FILE_NAME } from './indexer/types.js';
-import type { PluginOptions } from './options.js';
+import { chatUiOf, type ChatUi, type PluginOptions } from './options.js';
 
 export const PLUGIN_NAME = 'docusaurus-plugin-aiconnect';
 
@@ -16,6 +16,7 @@ export interface ClientData {
   system: string;
   /** Where the browser fetches the index, base URL included. */
   indexUrl: string;
+  ui: ChatUi;
 }
 
 export default function pluginAiConnect(context: LoadContext, options: PluginOptions): Plugin<undefined> {
@@ -30,6 +31,10 @@ export default function pluginAiConnect(context: LoadContext, options: PluginOpt
   }
   return {
     name: PLUGIN_NAME,
+    getClientModules() {
+      // The stylesheet that gives the chat the site's colours: tsup copies it beside this file.
+      return [fileURLToPath(new URL('./styles.css', import.meta.url))];
+    },
     getThemePath() {
       // Compiled theme components sit beside this file in dist/theme.
       return fileURLToPath(new URL('./theme', import.meta.url));
@@ -38,6 +43,7 @@ export default function pluginAiConnect(context: LoadContext, options: PluginOpt
       const data: ClientData = {
         system: options.system,
         indexUrl: `${context.baseUrl}${INDEX_FILE_NAME}?v=${buildId}`,
+        ui: chatUiOf(options),
       };
       actions.setGlobalData(data);
     },
@@ -48,5 +54,5 @@ export default function pluginAiConnect(context: LoadContext, options: PluginOpt
 }
 
 export { validateOptions } from './options.js';
-export type { Options, PluginOptions } from './options.js';
+export type { ChatColors, ChatUi, ChatVariant, Options, PluginOptions } from './options.js';
 export type { DocsIndex, IndexedChunk, IndexedPage } from './indexer/types.js';
