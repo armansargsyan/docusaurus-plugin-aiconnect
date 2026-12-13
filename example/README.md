@@ -1,43 +1,13 @@
-# Website
+# Demo site
 
-This website is built using [Docusaurus](https://docusaurus.io/), a modern static website generator.
+AI Connect's own documentation with the plugin's chat, deployed to GitHub Pages.
 
-## Installation
+The pages in `docs/` are generated from the [AI Connect README](https://github.com/tensorpass/aiconnect)
+(Apache-2.0, see `NOTICE`). To follow upstream, check out that repository and run:
 
-```bash
-npm install
+```sh
+node scripts/import-aiconnect-docs.mjs <checkout> <commit sha>
 ```
 
-**Note**: feel free to use the package manager of your choice.
-
-## Local Development
-
-```bash
-npm run start
-```
-
-This command starts a local development server and opens up a browser window. Most changes are reflected live without having to restart the server.
-
-## Build
-
-```bash
-npm run build
-```
-
-This command generates static content into the `build` directory and can be served using any static contents hosting service.
-
-## Deployment
-
-Using SSH:
-
-```bash
-USE_SSH=true npm run deploy
-```
-
-Not using SSH:
-
-```bash
-GIT_USER=<Your GitHub username> npm run deploy
-```
-
-If you are using GitHub Pages for hosting, this command is a convenient way to build the website and push to the `gh-pages` branch.
+It replaces the pages it generates and records the commit in `docs-source.json`, which the footer credits. From the repository root, `npm run example:build` builds the site and
+`npm run example:serve` serves it.

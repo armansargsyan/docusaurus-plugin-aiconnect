@@ -39,7 +39,8 @@
     "@tensorpass/aiconnect": "^0.1.22",
     "@tensorpass/aiconnect-react": "^0.1.22",
     "minisearch": "^7.2.0",
-    "node-html-parser": "^9.0.21"
+    "node-html-parser": "^9.0.21",
+    "stemmer": "^2.0.1"
   },
   "peerDependencies": {
     "@docusaurus/core": "^3.5.0",

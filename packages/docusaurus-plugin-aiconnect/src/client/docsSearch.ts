@@ -2,6 +2,7 @@
 // heading and the page's breadcrumbs weighing more than its body. Typos and word beginnings still match, and
 // Chinese, Japanese and Korean text, written without spaces, is searched by pairs of characters.
 import MiniSearch from 'minisearch';
+import { stemmer } from 'stemmer';
 import type { DocsIndex, IndexedChunk, IndexedPage } from '../indexer/types.js';
 
 export interface SearchHit {
@@ -39,6 +40,7 @@ export class DocsSearch {
       fields: [...FIELDS],
       extractField: (chunk, field) => this.fieldOf(chunk, field as Field | 'id'),
       tokenize,
+      processTerm,
       searchOptions: {
         boost: { title: 3, heading: 2, breadcrumbs: 1.5 },
         // Word beginnings match from three letters ("config" finds "configuration"), and typos are forgiven.
@@ -135,6 +137,25 @@ export function tokenize(text: string): string[] {
       .filter((part) => part !== '');
     return [...rest, ...runs.flatMap(pairsOf)];
   });
+}
+
+/** Words too common to tell sections apart: left in, they rank every section that says "how" or "the". */
+const STOP_WORDS = new Set(
+  'a an and are as at be by can do does for from how i if in is it its my of on or so that the this to was what when where which who why will with you your'.split(
+    ' ',
+  ),
+);
+
+/**
+ * Lowercases a word, drops the common ones, and reduces plain English words to their stem, so a question about
+ * theming finds a section about themes. Indexed text and questions go through the same steps.
+ */
+export function processTerm(term: string): string | null {
+  const word = term.toLowerCase();
+  if (STOP_WORDS.has(word)) {
+    return null;
+  }
+  return /^[a-z]{3,}$/.test(word) ? stemmer(word) : word;
 }
 
 function pairsOf(run: string): string[] {

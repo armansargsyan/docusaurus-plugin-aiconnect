@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DocsSearch, MAX_PAGE_LENGTH, tokenize } from './docsSearch.js';
+import { DocsSearch, MAX_PAGE_LENGTH, processTerm, tokenize } from './docsSearch.js';
 import { SAMPLE_INDEX } from './fixtures.js';
 import type { DocsIndex } from '../indexer/types.js';
 
@@ -101,5 +101,22 @@ describe('search in scripts written without spaces', () => {
     };
     const hits = (await DocsSearch.create(zh)).search('如何配置侧边栏', 2);
     expect(hits[0]?.url).toBe('/zh/docs/sidebar');
+  });
+});
+
+describe('processTerm', () => {
+  it('reduces English words to a shared stem', () => {
+    expect(processTerm('Theming')).toBe(processTerm('theme'));
+    expect(processTerm('configuration')).toBe(processTerm('configured'));
+  });
+
+  it('drops words too common to rank by', () => {
+    expect(['How', 'do', 'I', 'the'].map(processTerm)).toEqual([null, null, null, null]);
+  });
+
+  it('leaves code and CJK pairs as they are', () => {
+    expect(processTerm('useAiChat')).toBe('useaichat');
+    expect(processTerm('aic-accent')).toBe('aic-accent');
+    expect(processTerm('侧边')).toBe('侧边');
   });
 });

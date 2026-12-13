@@ -1,39 +1,31 @@
-import type { ReactNode } from 'react';
-import clsx from 'clsx';
 import Link from '@docusaurus/Link';
-import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
-import HomepageFeatures from '@site/src/components/HomepageFeatures';
-import Heading from '@theme/Heading';
-
 import styles from './index.module.css';
 
-function HomepageHeader() {
-  const { siteConfig } = useDocusaurusContext();
+export default function Home() {
   return (
-    <header className={clsx('hero hero--primary', styles.heroBanner)}>
-      <div className="container">
-        <Heading as="h1" className="hero__title">
-          {siteConfig.title}
-        </Heading>
-        <p className="hero__subtitle">{siteConfig.tagline}</p>
+    <Layout description="A demo of docusaurus-plugin-aiconnect: AI Connect's docs, answered by your own AI account.">
+      <main className={styles.hero}>
+        <h1>AI Connect docs, with Ask AI</h1>
+        <p>
+          Open the chat in the corner and ask anything about AI Connect. Your own ChatGPT, Claude or Gemini account
+          answers, through AI Wallet: it searches these docs in your browser and links the sections it used. This site
+          pays nothing per answer and holds no API key.
+        </p>
+        <p className={styles.small}>
+          One line in <code>docusaurus.config.ts</code> adds this chat to any Docusaurus site.
+        </p>
         <div className={styles.buttons}>
-          <Link className="button button--secondary button--lg" to="/docs/intro">
-            Docusaurus Tutorial - 5min ⏱️
+          <Link className="button button--primary button--lg" to="/docs/intro">
+            Read the docs
+          </Link>
+          <Link
+            className="button button--secondary button--lg"
+            href="https://github.com/armansargsyan/docusaurus-plugin-aiconnect"
+          >
+            Add it to your site
           </Link>
         </div>
-      </div>
-    </header>
-  );
-}
-
-export default function Home(): ReactNode {
-  const { siteConfig } = useDocusaurusContext();
-  return (
-    <Layout title={`Hello from ${siteConfig.title}`} description="Description will go into a meta tag in <head />">
-      <HomepageHeader />
-      <main>
-        <HomepageFeatures />
       </main>
     </Layout>
   );
