@@ -5,7 +5,9 @@ import type { ToolSource } from '@tensorpass/aiconnect';
 import { AiChatPanel, AiChatPopup, AiConnectProvider } from '@tensorpass/aiconnect-react';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import '@tensorpass/aiconnect-react/styles.css';
+import type { CSSProperties } from 'react';
 import type { ClientData } from '../index.js';
+import { accentInkFor } from './accentInk.js';
 import { useSiteColorMode } from './colorMode.js';
 import { loadDocsIndex } from './docsIndex.js';
 import { createDocsTools, TOOL_GUIDANCE } from './docsTools.js';
@@ -26,6 +28,11 @@ function toolsFor(indexUrl: string): ToolSource {
   return tools;
 }
 
+/** The site's primary colour, read at each render: a mode change re-renders the chat. */
+function sitePrimaryColor(): string {
+  return getComputedStyle(document.documentElement).getPropertyValue('--ifm-color-primary');
+}
+
 export default function AskAi({ system, indexUrl, ui }: ClientData) {
   const { i18n } = useDocusaurusContext();
   const locale = sdkLocaleOf(i18n.currentLocale);
@@ -34,8 +41,11 @@ export default function AskAi({ system, indexUrl, ui }: ClientData) {
   const Module = variant === 'panel' ? AiChatPanel : AiChatPopup;
   const className =
     colors === 'site' ? 'aiconnect-docusaurus aiconnect-docusaurus--site-colors' : 'aiconnect-docusaurus';
+  // Read again on each mode change: Infima switches its primary colour with the mode.
+  const ink = colors === 'site' ? accentInkFor(sitePrimaryColor()) : null;
+  const style = ink ? ({ '--aic-accent-ink': ink } as CSSProperties) : undefined;
   return (
-    <div className={className} data-aic-theme={colorMode}>
+    <div className={className} data-aic-theme={colorMode} style={style}>
       <AiConnectProvider client={client} locale={locale}>
         <Module
           {...text}

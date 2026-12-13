@@ -1,5 +1,6 @@
 /* Gives the chat the site's look when the site keeps colors: 'site' (the default): Infima's primary colour,
    fonts and radius, in light and dark mode alike, since Infima switches its own variables with the mode.
+   The text on the accent is picked in the browser for contrast (accentInk.ts); the line below is its fallback.
    The selector outweighs AI Connect's [data-aic-theme] palettes, which set the same variables. */
 .aiconnect-docusaurus--site-colors[data-aic-theme] {
   --aic-font: var(--ifm-font-family-base);
