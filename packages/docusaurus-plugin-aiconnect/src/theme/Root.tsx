@@ -10,7 +10,7 @@ import type { ClientData } from '../index.js';
 const AskAi = lazy(() => import('../client/AskAi.js'));
 
 export default function Root({ children }: { children: ReactNode }) {
-  const { system } = usePluginData('docusaurus-plugin-aiconnect') as ClientData;
+  const data = usePluginData('docusaurus-plugin-aiconnect') as ClientData;
   return (
     <>
       {children}
@@ -18,7 +18,7 @@ export default function Root({ children }: { children: ReactNode }) {
         {() => (
           <ErrorBoundary fallback={() => null}>
             <Suspense fallback={null}>
-              <AskAi system={system} />
+              <AskAi {...data} />
             </Suspense>
           </ErrorBoundary>
         )}

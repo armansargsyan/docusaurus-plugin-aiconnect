@@ -19,6 +19,8 @@ export interface ClientData {
 }
 
 export default function pluginAiConnect(context: LoadContext, options: PluginOptions): Plugin<undefined> {
+  // A new address on every build: a CDN or the browser may cache the index, which would outlive a redeploy.
+  const buildId = Date.now().toString(36);
   // The theme adds one chat to every page and reads the default instance's data, so a second instance or a
   // custom id would crash every page at runtime. Say so at build time instead.
   if (options.id !== DEFAULT_PLUGIN_ID) {
@@ -33,7 +35,10 @@ export default function pluginAiConnect(context: LoadContext, options: PluginOpt
       return fileURLToPath(new URL('./theme', import.meta.url));
     },
     contentLoaded({ actions }) {
-      const data: ClientData = { system: options.system, indexUrl: `${context.baseUrl}${INDEX_FILE_NAME}` };
+      const data: ClientData = {
+        system: options.system,
+        indexUrl: `${context.baseUrl}${INDEX_FILE_NAME}?v=${buildId}`,
+      };
       actions.setGlobalData(data);
     },
     async postBuild({ outDir, routesPaths }) {
