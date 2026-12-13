@@ -53,17 +53,15 @@ export function validateOptions({ validate, options }: OptionValidationContext<O
   return validate(schema, options);
 }
 
-/** The options the browser needs to draw the chat, without the plugin's own. */
-export function chatUiOf({
-  variant,
-  colors,
-  suggestions,
-  title,
-  intro,
-  placeholder,
-  launcherLabel,
-}: PluginOptions): ChatUi {
-  const optional = { title, intro, placeholder, launcherLabel };
-  const set = Object.fromEntries(Object.entries(optional).filter(([, value]) => value !== undefined));
-  return { variant, colors, suggestions, ...set };
+/** The options that reach the browser: an allow-list, so an option for the build never lands in the page. */
+const CHAT_UI_KEYS = ['variant', 'colors', 'suggestions', 'title', 'intro', 'placeholder', 'launcherLabel'] as const;
+
+// Fails to compile when ChatUi gains a field the list above leaves out.
+type UnlistedChatUiKey = Exclude<keyof ChatUi, (typeof CHAT_UI_KEYS)[number]>;
+export const _listsEveryChatUiKey: [UnlistedChatUiKey] extends [never] ? true : never = true;
+
+/** The options the browser needs to draw the chat, without the plugin's own; unset texts are left out. */
+export function chatUiOf(options: PluginOptions): ChatUi {
+  const set = CHAT_UI_KEYS.filter((key) => options[key] !== undefined).map((key) => [key, options[key]]);
+  return Object.fromEntries(set) as ChatUi;
 }

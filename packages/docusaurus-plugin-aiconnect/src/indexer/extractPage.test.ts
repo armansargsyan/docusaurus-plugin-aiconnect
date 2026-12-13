@@ -142,3 +142,10 @@ describe('extractPage on a page built by Docusaurus 3.10', () => {
     expect(extracted?.sections[2]?.text).toContain("```\nexport default {\n  tutorialSidebar: [\n    'intro',");
   });
 });
+
+describe('pages with unusual markup', () => {
+  it.each([`class='docs-wrapper docs-doc-page'`, 'class=docs-doc-page'])('reads <html %s>', (attribute) => {
+    const html = `<html lang="en" ${attribute}><body><main><article><div class="theme-doc-markdown"><h1>T</h1><p>Body text.</p></div></article></main></body></html>`;
+    expect(extractPage(html)?.title).toBe('T');
+  });
+});

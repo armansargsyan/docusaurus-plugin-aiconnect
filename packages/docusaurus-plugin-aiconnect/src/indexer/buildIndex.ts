@@ -1,12 +1,15 @@
-// Builds ask-ai-index.json from the pages Docusaurus wrote to the build folder, one route at a time.
+// Builds ask-ai-index.json from the pages Docusaurus wrote to the build folder.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { extractPage } from './extractPage.js';
+import { extractPage, type ExtractedPage } from './extractPage.js';
 import { splitText } from './splitText.js';
 import { INDEX_VERSION, type DocsIndex } from './types.js';
 
 /** Longest chunk text, in characters: about 500 tokens, so several results fit in one tool answer. */
 export const MAX_CHUNK_LENGTH = 2000;
+
+/** Pages read from disk at once: enough to keep the disk busy, few enough to hold in memory. */
+const READ_BATCH = 16;
 
 export interface BuildIndexInput {
   outDir: string;
@@ -16,20 +19,29 @@ export interface BuildIndexInput {
 
 export async function buildIndex({ outDir, baseUrl, routesPaths }: BuildIndexInput): Promise<DocsIndex> {
   const index: DocsIndex = { version: INDEX_VERSION, pages: [], chunks: [] };
-  for (const url of [...new Set(routesPaths)].sort()) {
-    const html = await readRouteHtml(outDir, baseUrl, url);
-    const page = html === null ? null : extractPage(html);
-    if (!page || page.sections.length === 0) {
-      continue;
-    }
-    const pageNumber = index.pages.push({ url, title: page.title, breadcrumbs: page.breadcrumbs }) - 1;
-    for (const { anchor, heading, text } of page.sections) {
-      for (const piece of splitText(text, MAX_CHUNK_LENGTH)) {
-        index.chunks.push({ page: pageNumber, anchor, heading, text: piece });
-      }
-    }
+  const routes = [...new Set(routesPaths)].sort();
+  for (let start = 0; start < routes.length; start += READ_BATCH) {
+    const batch = routes.slice(start, start + READ_BATCH);
+    const pages = await Promise.all(batch.map((url) => readRouteHtml(outDir, baseUrl, url)));
+    // Added in route order, whichever file was read first.
+    batch.forEach((url, at) => {
+      const html = pages[at];
+      addPage(index, url, html === undefined || html === null ? null : extractPage(html));
+    });
   }
   return index;
+}
+
+function addPage(index: DocsIndex, url: string, page: ExtractedPage | null): void {
+  if (!page || page.sections.length === 0) {
+    return;
+  }
+  const pageNumber = index.pages.push({ url, title: page.title, breadcrumbs: page.breadcrumbs }) - 1;
+  for (const { anchor, heading, text } of page.sections) {
+    for (const piece of splitText(text, MAX_CHUNK_LENGTH)) {
+      index.chunks.push({ page: pageNumber, anchor, heading, text: piece });
+    }
+  }
 }
 
 /** A route with a literal % (a file named 100%.md) is not valid percent-encoding: read it as it is. */

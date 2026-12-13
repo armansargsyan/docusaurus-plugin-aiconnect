@@ -2,8 +2,6 @@
 // Infima's inverse text colour is white in light mode whatever the primary is, which fails on yellow or pastel.
 const LIGHT_INK = '#ffffff';
 const DARK_INK = '#0b0d12';
-/** WCAG relative luminance of DARK_INK. */
-const DARK_INK_LUMINANCE = 0.00403;
 
 type Rgb = [number, number, number];
 
@@ -31,6 +29,8 @@ function luminanceOf(rgb: Rgb): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+const DARK_INK_LUMINANCE = luminanceOf(rgbOf(DARK_INK) ?? [0, 0, 0]);
+
 function contrast(a: number, b: number): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
@@ -46,5 +46,3 @@ export function accentInkFor(color: string): string | null {
   const dark = contrast(background, DARK_INK_LUMINANCE);
   return light >= dark ? LIGHT_INK : DARK_INK;
 }
-
-export const forTests = { luminanceOf, DARK_INK, DARK_INK_LUMINANCE };

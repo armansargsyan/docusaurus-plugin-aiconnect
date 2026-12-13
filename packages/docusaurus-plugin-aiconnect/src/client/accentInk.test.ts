@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accentInkFor, forTests, rgbOf } from './accentInk.js';
+import { accentInkFor, rgbOf } from './accentInk.js';
 
 describe('rgbOf', () => {
   it.each([
@@ -31,10 +31,4 @@ describe('accentInkFor', () => {
   it('leaves the stylesheet in charge when the colour cannot be read', () => {
     expect(accentInkFor('var(--x)')).toBeNull();
   });
-});
-
-it('keeps the dark ink luminance in step with the dark ink colour', () => {
-  const rgb = rgbOf(forTests.DARK_INK);
-  expect(rgb).not.toBeNull();
-  expect(forTests.luminanceOf(rgb ?? [0, 0, 0])).toBeCloseTo(forTests.DARK_INK_LUMINANCE, 4);
 });

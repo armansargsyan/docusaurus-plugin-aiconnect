@@ -32,6 +32,10 @@ const SECTION_HEADINGS = new Set(['h2', 'h3']);
  * the site keeps out of search engines (unlisted, noindex), or a docs version other than the latest.
  */
 export function extractPage(html: string): ExtractedPage | null {
+  // Most skipped pages (lists, tags, 404) show it on <html> already: no need to parse them.
+  if (!isContentPage(html)) {
+    return null;
+  }
   // Parse <pre> as markup, since Docusaurus draws each line of a code block as its own element.
   const root = parse(html, { blockTextElements: { script: false, style: false, noscript: false } });
   const content = contentOf(root);
@@ -53,6 +57,14 @@ export function extractPage(html: string): ExtractedPage | null {
     .map((section) => ({ ...section, text: restoreVerbatim(section.text, verbatim) }))
     .filter((section) => section.text !== '' || section.heading !== '');
   return { title, breadcrumbs: breadcrumbsOf(root), sections };
+}
+
+/** Whether <html> carries the class of a page kind that has content to index. */
+function isContentPage(html: string): boolean {
+  // Any quoting a minifier may leave: class="a b", class='a b' or class=a.
+  const match = /<html\b[^>]*?\sclass=(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(html);
+  const classes = (match?.[1] ?? match?.[2] ?? match?.[3] ?? '').split(/\s+/);
+  return CONTENT_SELECTORS.some(([pageClass]) => classes.includes(pageClass));
 }
 
 /** Unlisted docs and posts are built but marked noindex: the site keeps them out of search, and so do we. */

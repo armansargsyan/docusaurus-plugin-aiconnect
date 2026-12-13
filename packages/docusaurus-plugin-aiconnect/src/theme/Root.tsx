@@ -5,12 +5,13 @@ import { lazy, Suspense, type ReactNode } from 'react';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import ErrorBoundary from '@docusaurus/ErrorBoundary';
 import { usePluginData } from '@docusaurus/useGlobalData';
+import { PLUGIN_NAME } from '../constants.js';
 import type { ClientData } from '../index.js';
 
 const AskAi = lazy(() => import('../client/AskAi.js'));
 
 export default function Root({ children }: { children: ReactNode }) {
-  const data = usePluginData('docusaurus-plugin-aiconnect') as ClientData;
+  const data = usePluginData(PLUGIN_NAME) as ClientData;
   return (
     <>
       {children}

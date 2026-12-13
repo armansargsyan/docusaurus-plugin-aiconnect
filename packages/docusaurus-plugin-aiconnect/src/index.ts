@@ -6,7 +6,9 @@ import { writeIndex } from './indexer/writeIndex.js';
 import { INDEX_FILE_NAME } from './indexer/types.js';
 import { chatUiOf, type ChatUi, type PluginOptions } from './options.js';
 
-export const PLUGIN_NAME = 'docusaurus-plugin-aiconnect';
+import { PLUGIN_NAME } from './constants.js';
+
+export { PLUGIN_NAME };
 
 /** The id Docusaurus gives a plugin instance registered without one. */
 const DEFAULT_PLUGIN_ID = 'default';
